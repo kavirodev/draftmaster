@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DraftMaster — Draft Builder</title>
+<style>
+:root {
+  color-scheme:dark;
+  --bg:#101116;
+  --panel:#191b23;
+  --panel2:#222530;
+  --line:#343641;
+  --text:#f4f3f7;
+  --muted:#9a9aa8;
+  --red:#d94d5b;
+  --gold:#d7b477;
+  --green:#79c69b;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:radial-gradient(ellipse at 10% 0%,#51232b55,transparent 35rem),var(--bg);
+  color:var(--text);
+  font:14px Inter,system-ui,sans-serif;
+}
+button,input,select {font:inherit}
+button {cursor:pointer}
+.wrap {width:min(1250px,calc(100% - 32px));margin:auto}
+header {
+  height:72px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.brand {font-weight:900;letter-spacing:.08em}
+.brand span {color:var(--gold)}
+a {color:#e9a5ab;text-decoration:none}
+main {padding:28px 0 60px}
+h1 {font-size:30px;margin:0 0 7px}
+h2 {font-size:16px;margin:0 0 15px}
+.muted {color:var(--muted)}
+.top {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+  margin-bottom:22px;
+  flex-wrap:wrap;
+}
+select,input {
+  background:#12141a;
+  color:var(--text);
+  border:1px solid var(--line);
+  border-radius:9px;
+  padding:10px;
+  outline:none;
+}
+button {
+  background:linear-gradient(110deg,#d94d5b,#a93241);
+  color:white;
+  border:0;
+  border-radius:9px;
+  padding:10px 14px;
+  font-weight:750;
+}
+button.secondary {
+  background:#292b35;
+  border:1px solid var(--line);
+  color:#ddd;
+}
+.layout {
+  display:grid;
+  grid-template-columns:330px 1fr;
+  gap:16px;
+}
+.panel {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:17px;
+  min-width:0;
+}
+.field {display:grid;gap:7px;margin:12px 0}
+.field label {
+  font-size:11px;
+  color:var(--muted);
+  font-weight:700;
+}
+.field select,.field input {width:100%}
+.teamgrid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+}
+.team {
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:13px;
+  min-width:0;
+}
+.team h2 {display:flex;justify-content:space-between}
+.team.radiant h2 {color:#79c69b}
+.team.dire h2 {color:#e27b84}
+.pick {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:#222530;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:9px;
+  margin:8px 0;
+}
+.pick img {
+  width:52px;
+  height:38px;
+  object-fit:cover;
+  border-radius:6px;
+  background:#111;
+}
+.pick-info {min-width:0;flex:1}
+.pick-info strong {
+  display:block;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pick-info small {color:var(--muted)}
+.inventory {
+  display:flex;
+  gap:5px;
+  flex-wrap:wrap;
+  margin-top:7px;
+}
+.slot {
+  width:42px;
+  height:34px;
+  border:1px dashed #555966;
+  border-radius:6px;
+  background:#15171e;
+  display:grid;
+  place-items:center;
+  padding:0;
+  overflow:hidden;
+}
+.slot img {width:100%;height:100%;object-fit:cover}
+.slot.selected {border-color:var(--gold)}
+.remove {
+  background:transparent;
+  color:#f08a91;
+  padding:5px 8px;
+}
+.catalog {margin-top:16px}
+.catalog-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(135px,1fr));
+  gap:8px;
+  max-height:380px;
+  overflow:auto;
+  margin-top:12px;
+}
+.item {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  text-align:left;
+  background:#222530;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:7px;
+  min-width:0;
+}
+.item img {
+  width:34px;
+  height:34px;
+  object-fit:contain;
+}
+.item span {
+  font-size:11px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.status {
+  margin-top:10px;
+  color:var(--muted);
+  font-size:12px;
+  min-height:18px;
+}
+.empty {padding:25px;text-align:center;color:var(--muted)}
+.draft-controls {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.draft-controls select {min-width:180px}
+@media(max-width:850px) {
+  .layout {grid-template-columns:1fr}
+  .teamgrid {grid-template-columns:1fr 1fr}
+}
+@media(max-width:560px) {
+  .teamgrid {grid-template-columns:1fr}
+  .wrap {width:calc(100% - 20px)}
+}
+</style>
+</head>
+
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">DRAFT<span>MASTER</span> / BUILDER</div>
+  <a href="/app">← К библиотеке драфтов</a>
+</header>
+
+<main>
+
+<div class="top">
+  <div>
+    <h1>Редактор драфта</h1>
+    <div class="muted" id="draftTitle">Загрузка...</div>
+  </div>
+
+  <div class="draft-controls">
+    <select id="draftSelect"></select>
+    <button class="secondary" id="renameDraft">Переименовать</button>
+    <button id="newDraft">+ Новый драфт</button>
+  </div>
+</div>
+
+<div class="layout">
+
+<section class="panel">
+
+  <h2>Добавить героя</h2>
+
+  <div class="field">
+    <label>ПОИСК ГЕРОЯ</label>
+    <input id="heroSearch" placeholder="Например, Invoker">
+  </div>
+
+  <div class="field">
+    <label>ГЕРОЙ</label>
+    <select id="heroSelect"></select>
+  </div>
+
+  <div class="field">
+    <label>КОМАНДА</label>
+    <select id="teamSelect">
+      <option value="radiant">Radiant</option>
+      <option value="dire">Dire</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label>РОЛЬ</label>
+    <select id="roleSelect">
+      <option value="carry">Carry</option>
+      <option value="mid">Mid</option>
+      <option value="offlane">Offlane</option>
+      <option value="support">Support</option>
+      <option value="hard_support">Hard Support</option>
+    </select>
+  </div>
+
+  <button id="addHero" style="width:100%">Добавить в драфт</button>
+
+  <div class="status" id="status"></div>
+
+  <div class="catalog">
+    <h2>Предметы для сборки</h2>
+    <div class="muted">
+      Выбери героя в составе, затем нажми на слот.
+    </div>
+
+    <div class="field">
+      <label>ПОИСК ПРЕДМЕТА</label>
+      <input id="itemSearch" placeholder="Blink Dagger...">
+    </div>
+
+    <div class="catalog-grid" id="itemGrid"></div>
+  </div>
+
+</section>
+
+<section class="panel">
+
+  <div class="teamgrid">
+
+    <div class="team radiant">
+      <h2>Radiant <span id="radiantCount">0/5</span></h2>
+      <div id="radiantPicks" class="empty">Пока нет героев</div>
+    </div>
+
+    <div class="team dire">
+      <h2>Dire <span id="direCount">0/5</span></h2>
+      <div id="direPicks" class="empty">Пока нет героев</div>
+    </div>
+
+  </div>
+
+  <div class="status">
+    Слоты 1–6 — инвентарь, 7–9 — рюкзак.
+  </div>
+
+</section>
+
+</div>
+</main>
+</div>
+
+<script>
+const API = "";
+const TOKEN_KEY = "draftmaster_access_token";
+
+const token = localStorage.getItem(TOKEN_KEY);
+
+let drafts = [];
+let heroes = [];
+let items = [];
+let picks = [];
+
+let activePick = null;
+let activeSlot = 0;
+
+const $ = id => document.getElementById(id);
+
+function msg(text) {
+  $("status").textContent = text;
+}
+
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+async function api(path, options = {}) {
+  const headers = {
+    ...(options.body ? {"Content-Type":"application/json"} : {}),
+    Authorization:`Bearer ${token}`,
+    ...options.headers
+  };
+
+  const response = await fetch(API + path, {
+    ...options,
+    headers
+  });
+
+  if (response.status === 204) return null;
+
+  let data = {};
+
+  try {
+    data = await response.json();
+  } catch {}
+
+  if (!response.ok) {
+    const detail = data.detail;
+
+    throw new Error(
+      Array.isArray(detail)
+        ? detail.map(x => x.msg).join(", ")
+        : detail || `HTTP ${response.status}`
+    );
+  }
+
+  return data;
+}
+
+// Инициализация редактора
+async function init() {
+  if (!token) {
+    location.href = "/app";
+    return;
+  }
+
+  try {
+    await api("/api/v1/auth/me");
+
+    drafts = await api(
+      "/api/v1/drafts?limit=100&sort_by=created_at&order=desc"
+    );
+
+    heroes = await api("/api/v1/heroes?limit=300");
+    items = await api("/api/v1/items?limit=500");
+
+    renderDrafts();
+    renderHeroes();
+    renderItems();
+
+    // Получаем ID драфта из адресной строки.
+    const params = new URLSearchParams(location.search);
+    const requestedId = params.get("draft_id");
+
+    if (requestedId) {
+      const exists = drafts.some(d => d.id === Number(requestedId));
+
+      if (!exists) {
+        throw new Error("Драфт не найден или у тебя нет доступа к нему.");
+      }
+
+      $("draftSelect").value = requestedId;
+    } else if (drafts.length) {
+      $("draftSelect").value = drafts[0].id;
+    } else {
+      await createDraft();
+      return;
+    }
+
+    await loadPicks();
+
+  } catch (error) {
+    msg(error.message);
+  }
+}
+
+// Список драфтов
+function renderDrafts() {
+  $("draftSelect").innerHTML = drafts.map(d => `
+    <option value="${d.id}">
+      ${esc(d.title || "Draft #" + d.id)}
+    </option>
+  `).join("");
+}
+
+// Заголовок текущего драфта
+function updateDraftTitle() {
+  const id = Number($("draftSelect").value);
+  const draft = drafts.find(d => d.id === id);
+
+  $("draftTitle").textContent = draft
+    ? "Текущий драфт: " + draft.title
+    : "Драфт не выбран";
+}
+
+// Герои
+function renderHeroes() {
+  const query = $("heroSearch").value.toLowerCase();
+
+  const list = heroes.filter(h =>
+    h.name.toLowerCase().includes(query)
+  );
+
+  $("heroSelect").innerHTML = list.map(h => `
+    <option value="${h.id}">${esc(h.name)}</option>
+  `).join("");
+}
+
+// Предметы
+function renderItems() {
+  const query = $("itemSearch").value.toLowerCase();
+
+  $("itemGrid").innerHTML = items
+    .filter(i => i.name.toLowerCase().includes(query))
+    .map(i => `
+      <button class="item"
+              data-item="${i.id}"
+              title="${esc(i.name)}">
+
+        ${i.image_url
+          ? `<img src="${esc(i.image_url)}"
+                  loading="lazy"
+                  onerror="this.style.visibility='hidden'">`
+          : ""
+        }
+
+        <span>${esc(i.name)}</span>
+      </button>
+    `).join("");
+}
+
+// Загрузка героев выбранного драфта
+async function loadPicks() {
+  const id = $("draftSelect").value;
+
+  if (!id) return;
+
+  picks = await api(`/api/v1/drafts/${id}/picks`);
+
+  activePick = null;
+  activeSlot = 0;
+
+  updateDraftTitle();
+  renderPicks();
+}
+
+// Отображение героев
+function renderPicks() {
+  for (const team of ["radiant", "dire"]) {
+    const list = picks.filter(p => p.team === team);
+
+    $(team + "Count").textContent = list.length + "/5";
+
+    $(team + "Picks").className = list.length ? "" : "empty";
+
+    $(team + "Picks").innerHTML = list.length
+      ? list.map(p => `
+        <article class="pick">
+
+          <img src="${esc(p.hero_image || "")}"
+               onerror="this.style.visibility='hidden'">
+
+          <div class="pick-info">
+
+            <strong>${esc(p.hero_name)}</strong>
+
+            <small>${esc(p.role || "—")}</small>
+
+            <div class="inventory">
+
+              ${Array.from({length:9}, (_, slot) => {
+                const item = p.items.find(x => x.slot === slot);
+
+                return `
+                  <button
+                    class="slot ${
+                      activePick === p.id && activeSlot === slot
+                        ? "selected"
+                        : ""
+                    }"
+                    data-pick="${p.id}"
+                    data-slot="${slot}"
+                    title="Слот ${slot + 1}">
+
+                    ${
+                      item && item.image_url
+                        ? `<img src="${esc(item.image_url)}">`
+                        : slot + 1
+                    }
+
+                  </button>
+                `;
+              }).join("")}
+
+            </div>
+          </div>
+
+          <button class="remove"
+                  data-remove="${p.id}"
+                  title="Удалить героя">×</button>
+
+        </article>
+      `).join("")
+      : "Пока нет героев";
+  }
+}
+
+// Создание нового драфта
+async function createDraft() {
+  const title = prompt("Название драфта:", "Новый драфт");
+
+  if (title === null) return;
+
+  const draft = await api("/api/v1/drafts", {
+    method:"POST",
+    body:JSON.stringify({
+      title:title.trim() || "Новый драфт"
+    })
+  });
+
+  drafts.unshift(draft);
+
+  renderDrafts();
+
+  $("draftSelect").value = draft.id;
+
+  history.replaceState(
+    null,
+    "",
+    `/builder?draft_id=${draft.id}`
+  );
+
+  picks = [];
+  renderPicks();
+  updateDraftTitle();
+
+  msg("Драфт создан");
+}
+
+$("newDraft").onclick = () => {
+  createDraft().catch(e => msg(e.message));
+};
+
+// Переименование драфта
+$("renameDraft").onclick = async () => {
+  const id = Number($("draftSelect").value);
+  const draft = drafts.find(d => d.id === id);
+
+  if (!draft) return;
+
+  const title = prompt("Новое название драфта:", draft.title || "");
+
+  if (title === null) return;
+
+  try {
+    const updated = await api(`/api/v1/drafts/${id}`, {
+      method:"PUT",
+      body:JSON.stringify({
+        title:title.trim() || "Новый драфт"
+      })
+    });
+
+    draft.title = updated.title;
+
+    renderDrafts();
+    $("draftSelect").value = id;
+    updateDraftTitle();
+
+    msg("Название обновлено");
+  } catch (error) {
+    msg(error.message);
+  }
+};
+
+// Переключение драфта
+$("draftSelect").onchange = async () => {
+  const id = $("draftSelect").value;
+
+  history.replaceState(
+    null,
+    "",
+    `/builder?draft_id=${id}`
+  );
+
+  try {
+    await loadPicks();
+    msg("Драфт загружен");
+  } catch (error) {
+    msg(error.message);
+  }
+};
+
+$("heroSearch").oninput = renderHeroes;
+$("itemSearch").oninput = renderItems;
+
+// Добавление героя
+$("addHero").onclick = async () => {
+  try {
+    const draftId = $("draftSelect").value;
+
+    if (!draftId) {
+      throw Error("Сначала создай драфт");
+    }
+
+    const heroId = Number($("heroSelect").value);
+
+    if (!heroId) {
+      throw Error("Выбери героя");
+    }
+
+    const team = $("teamSelect").value;
+
+    const teamPicks = picks.filter(p => p.team === team);
+
+    if (teamPicks.length >= 5) {
+      throw Error("В команде уже 5 героев");
+    }
+
+    const order = teamPicks.length + 1;
+
+    await api(`/api/v1/drafts/${draftId}/picks`, {
+      method:"POST",
+      body:JSON.stringify({
+        hero_id:heroId,
+        team:team,
+        role:$("roleSelect").value,
+        pick_order:order
+      })
+    });
+
+    await loadPicks();
+
+    msg("Герой добавлен");
+  } catch (error) {
+    msg(error.message);
+  }
+};
+
+// Обработка слотов, предметов и удаления героев
+document.addEventListener("click", async event => {
+  const slot = event.target.closest("[data-pick][data-slot]");
+  const remove = event.target.closest("[data-remove]");
+  const item = event.target.closest("[data-item]");
+
+  try {
+
+    // Выбор слота
+    if (slot) {
+      activePick = Number(slot.dataset.pick);
+      activeSlot = Number(slot.dataset.slot);
+
+      renderPicks();
+
+      msg(`Выбран слот ${activeSlot + 1}. Теперь нажми на предмет.`);
+    }
+
+    // Удаление героя
+    else if (remove) {
+      await api(`/api/v1/picks/${remove.dataset.remove}`, {
+        method:"DELETE"
+      });
+
+      await loadPicks();
+
+      msg("Герой удалён");
+    }
+
+    // Выбор предмета
+    else if (item) {
+      if (!activePick) {
+        msg("Сначала выбери слот у героя");
+        return;
+      }
+
+      const pick = picks.find(p => p.id === activePick);
+
+      if (!pick) {
+        throw Error("Герой не найден");
+      }
+
+      const build = pick.items
+        .filter(x => x.slot !== activeSlot)
+        .map(x => ({
+          slot:x.slot,
+          item_id:x.item_id
+        }));
+
+      build.push({
+        slot:activeSlot,
+        item_id:Number(item.dataset.item)
+      });
+
+      await api(`/api/v1/picks/${activePick}/items`, {
+        method:"PUT",
+        body:JSON.stringify({items:build})
+      });
+
+      const previousPick = activePick;
+
+      await loadPicks();
+
+      activePick = previousPick;
+      renderPicks();
+
+      msg("Сборка сохранена");
+    }
+
+  } catch (error) {
+    msg(error.message);
+  }
+});
+
+// Запуск
+init();
+</script>
+</body>
+</html>

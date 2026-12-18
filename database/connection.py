@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from sqlalchemy import create_engine
@@ -21,3 +20,11 @@ SessionLocal = sessionmaker(
 
 def create_database():
     Base.metadata.create_all(bind=engine)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

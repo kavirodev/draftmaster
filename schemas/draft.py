@@ -1,16 +1,13 @@
-
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
 
 class DraftCreate(BaseModel):
-    user_id: int
     title: str | None = None
 
 
 class DraftUpdate(BaseModel):
-    user_id: int | None = None
     title: str | None = None
 
 
