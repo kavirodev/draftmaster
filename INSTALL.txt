@@ -1,0 +1,43 @@
+# DraftMaster update
+
+## 1. Backup first
+Stop the server and copy `project.db` somewhere safe.
+
+## 2. Replace / add files
+Replace:
+- `database/models.py`
+- `main.py`
+
+Add:
+- `seed_catalog.py`
+- `frontend/builder.html`
+
+Keep your existing `database/connection.py`, `auth/`, `schemas/`, `.env`, and `project.db`.
+
+## 3. Start and load the catalog
+Activate your existing virtual environment, then run:
+
+```powershell
+python -m pip install -r requirements.txt
+python seed_catalog.py
+uvicorn main:app --reload
+```
+
+Open `http://127.0.0.1:8000/app`, sign in, then open `http://127.0.0.1:8000/builder`.
+
+The first catalog load needs internet access. It updates/adds heroes and items without deleting existing rows.
+
+## 4. Pagination / filters / sorting
+`GET /api/v1/drafts?limit=10&offset=0&search=ranked&sort_by=created_at&order=desc`
+Supported sort_by: `id`, `title`, `created_at`; order: `asc`, `desc`.
+
+## 5. Builder endpoints
+- `GET /api/v1/heroes`
+- `GET /api/v1/items`
+- `POST /api/v1/drafts/{draft_id}/picks`
+- `GET /api/v1/drafts/{draft_id}/picks`
+- `PUT /api/v1/picks/{pick_id}/items`
+- `DELETE /api/v1/picks/{pick_id}`
+
+The inventory has 9 slots: 6 main slots and 3 backpack slots.
+Unexpected server errors are written to `draftmaster.log`; clients receive a generic JSON error.
